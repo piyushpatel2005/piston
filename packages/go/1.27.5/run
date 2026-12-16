@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shift # Piston supplies the entry filename before the learner's arguments.
+exec ./.piston-go/program "$@"

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Piston passes UTF-8 submission filenames, not compiler options.
+sources=()
+for file in "$@"; do
+    case "$file" in
+        *_test.go) ;;
+        *.go) sources+=("./$file") ;;
+        *)
+            # The API uses fileN.code when a caller omits the filename.
+            if [[ $file =~ ^file[0-9]+\.code$ ]]; then
+                source=$(mktemp --suffix=.go piston-source-XXXXXXXX)
+                cp -- "./$file" "$source"
+                sources+=("./$source")
+            fi
+            ;;
+    esac
+done
+if (( ${#sources[@]} == 0 )); then
+    printf 'Go: submit at least one .go source file\n' >&2
+    exit 1
+fi
+
+# The job owns its output. Fail if a submission already occupies this path.
+mkdir -- .piston-go
+# Each job gets writable cache directories with links to immutable stdlib
+# entries. Its own new cache entries never land in the installed package.
+GOCACHE=$(mktemp -d /tmp/piston-go-cache.XXXXXXXX)
+export GOCACHE
+cp -as -- "$GOROOT/../std-cache/." "$GOCACHE/"
+exec "$GOROOT/bin/go" build -p=2 -trimpath -ldflags='-s -w' \
+    -o .piston-go/program "${sources[@]}"

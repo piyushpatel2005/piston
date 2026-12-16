@@ -1,0 +1,5 @@
+export GOROOT="$PWD/go"
+export PATH="$GOROOT/bin:$PATH"
+export GOENV=off GOTOOLCHAIN=local GO111MODULE=off GOWORK=off
+export GOPROXY=off GOSUMDB=off GOPATH=/tmp/piston-go-path
+export CGO_ENABLED=0 GOMAXPROCS=2
